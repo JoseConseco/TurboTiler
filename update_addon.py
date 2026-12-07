@@ -15,7 +15,7 @@ import bpy
 
 from . import installer
 
-UPDATE_REPO = "JoseConseco/tiling_texture_ai"
+UPDATE_REPO = "JoseConseco/TurboTiler"
 RELEASES_URL = f"https://api.github.com/repos/{UPDATE_REPO}/releases"
 LATEST_COMMIT_URL = f"https://api.github.com/repos/{UPDATE_REPO}/zipball"
 KEEP = (".git", ".vscode", ".vs")                         # never removed from the add-on folder (a developer's checkout)
@@ -65,7 +65,7 @@ def install_zip(url):
             flat = "blender_manifest.toml" in z.namelist()        # a built extension zip; GitHub's source zips have one top folder
         installer.extract_zip(archive, src, strip_top=not flat)
         if not os.path.isfile(os.path.join(src, "blender_manifest.toml")) or not os.path.isfile(os.path.join(src, "__init__.py")):
-            raise RuntimeError("The downloaded archive is not a Tiling Texture AI release")
+            raise RuntimeError("The downloaded archive is not a TurboTiler release")
         new_top = set(os.listdir(src))
         checkout = os.path.isdir(os.path.join(current, ".git"))  # a developer's git checkout: files are only overwritten, nothing is removed
         for name in ([] if checkout else os.listdir(current)):
@@ -159,7 +159,7 @@ class TTAI_OT_update_addon(bpy.types.Operator):
             return {'CANCELLED'}
         prefs.update_text = "Add-on updated. Restart Blender."
         prefs.update_exist = False
-        self.report({'INFO'}, "Tiling Texture AI updated. Restart Blender")
+        self.report({'INFO'}, "TurboTiler updated. Restart Blender")
         return {'FINISHED'}
 
 

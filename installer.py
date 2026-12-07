@@ -28,7 +28,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-UA = "tiling_texture_ai"
+UA = "turbotiler"
 UV_VERSION = "0.13.7"                                    # downloaded from its PyPI wheel (sha256 from the PyPI JSON API) when no uv is on PATH
 UV_PYPI_JSON = f"https://pypi.org/pypi/uv/{UV_VERSION}/json"
 PYTHON_VERSION = "3.12"

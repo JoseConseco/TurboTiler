@@ -1,10 +1,22 @@
-# Tiling Texture AI (Blender extension)
+# TurboTiler (Blender extension)
 
 Generate seamless tiling textures and transparent decals with a local ComfyUI (Krea 2 Turbo), trace images into Bezier hair curves and
-export curves to SVG. Sidebar tab **Tiling AI** in the 3D viewport. Blender 4.2 or newer.
+export curves to SVG. Blender 4.2 or newer.
+
+![TurboTiler panel next to a generated tiling texture](docs/thumb.jpg)
+
+## Location
+3D Viewport > Sidebar (N) > **TurboTiler** tab. The settings (ComfyUI folder, models, updates) are in Preferences > Add-ons >
+TurboTiler.
+
+## How to use
+Write a prompt, pick a material wording, an output folder and a name, then press **Generate**: the texture is saved as a JPG and
+loaded into the file. Pick a reference image to redraw or improve an existing texture (Denoise sets how far the result may move away
+from it), or choose *Decal (transparent)* to get a single artwork as a PNG with alpha. The **Trace to Curves** panel turns a black and
+white or flat-colour image into Bezier hair curves and exports curves as SVG.
 
 ## Install
-1. Download the zip of the latest release (GitHub > Releases > Source code (zip)).
+1. Download `turbotiler-<version>.zip` from the latest release (GitHub > Releases).
 2. Blender > Preferences > Get Extensions > arrow menu > *Install from Disk*, pick the zip.
 3. Allow online access (Preferences > System > Network).
 4. In the add-on preferences set **ComfyUI folder**: your existing ComfyUI, or an empty / new folder. *Install missing* downloads what is

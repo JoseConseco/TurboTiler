@@ -1,4 +1,4 @@
-"""Tiling Texture AI: preferences, ComfyUI client, generate / trace / setup operators and the panels (registered by auto_load)."""
+"""TurboTiler: preferences, ComfyUI client, generate / trace / setup operators and the panels (registered by auto_load)."""
 import http.client
 import json
 import os
@@ -571,7 +571,7 @@ class TTAI_OT_generate(Operator):
         if not s.prompt.strip() and (s.reference is None or s.style in {'NONE', 'DECAL'}):
             self.report({'ERROR'}, "Write a prompt" if s.reference is None or s.style == 'DECAL' else "Write a prompt or pick a material wording"); return {'CANCELLED'}
         if not installer.is_ready(setup_status(force=True)):
-            self.report({'ERROR'}, "Setup incomplete: use 'Install missing' in the Tiling AI panel"); return {'CANCELLED'}
+            self.report({'ERROR'}, "Setup incomplete: use 'Install missing' in the TurboTiler panel"); return {'CANCELLED'}
         if s.out_dir.startswith("//") and not bpy.data.filepath:
             self.report({'ERROR'}, "Save the .blend file first, or choose an output folder"); return {'CANCELLED'}
         out_dir = os.path.abspath(os.path.expanduser(bpy.path.abspath(s.out_dir)))
@@ -886,11 +886,11 @@ def _image_picker(layout, data, prop):
 
 
 class TTAI_PT_main(Panel):
-    bl_label = "Tiling Texture AI"
+    bl_label = "TurboTiler"
     bl_idname = "TTAI_PT_main"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "Tiling AI"
+    bl_category = "TurboTiler"
 
     def draw(self, context):
         s = context.scene.tiling_ai
@@ -928,7 +928,7 @@ class TTAI_PT_trace(Panel):
     bl_idname = "TTAI_PT_trace"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "Tiling AI"
+    bl_category = "TurboTiler"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):

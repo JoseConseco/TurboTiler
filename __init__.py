@@ -1,5 +1,5 @@
 # ruff: noqa: F821
-#  Tiling Texture AI - tiling textures, transparent decals and traced curves with a local ComfyUI (Krea 2 Turbo)
+#  TurboTiler - tiling textures, transparent decals and traced curves with a local ComfyUI (Krea 2 Turbo)
 #  (c) 2026 Bartosz Styperek
 #
 # ##### BEGIN GPL LICENSE BLOCK #####

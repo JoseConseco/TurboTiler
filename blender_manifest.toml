@@ -1,11 +1,11 @@
 schema_version = "1.0.0"
-id = "tiling_texture_ai"
+id = "turbotiler"
 version = "0.2.0"
-name = "Tiling Texture AI"
+name = "TurboTiler"
 tagline = "Tiling textures, decals and traced curves with a local ComfyUI"
 maintainer = "Bartosz Styperek <bartosz.styperek@gmail.com>"
 type = "add-on"
-website = "https://github.com/JoseConseco/tiling_texture_ai"
+website = "https://github.com/JoseConseco/TurboTiler"
 tags = ["Material", "Paint"]
 blender_version_min = "4.2.0"
 license = ["SPDX:GPL-3.0-or-later"]
@@ -21,6 +21,7 @@ paths_exclude_pattern = [
   ".ruff_cache/",
   "/.git/",
   "/probes/",
+  "/docs/",
   "/release.sh",
   "/.github/",
   "*.zip",
