@@ -115,7 +115,7 @@ class TTAI_OT_check_for_update(bpy.types.Operator):
         if prefs.update_exist:
             prefs.update_text = f"New version {latest['version']} ({latest['release_date']})\n{latest['release_notes']}"
         elif version_key(latest["version"]) == version_key(current):
-            prefs.update_text = f"You have the latest version: {current}"
+            prefs.update_text = f"You have the latest version: {current}\n{latest['release_notes']}"
         else:
             prefs.update_text = f"You are ahead of the releases (yours {current}, latest {latest['version']})"
         return {'FINISHED'}
