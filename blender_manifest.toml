@@ -1,0 +1,28 @@
+schema_version = "1.0.0"
+id = "tiling_texture_ai"
+version = "0.2.0"
+name = "Tiling Texture AI"
+tagline = "Tiling textures, decals and traced curves with a local ComfyUI"
+maintainer = "Bartosz Styperek <bartosz.styperek@gmail.com>"
+type = "add-on"
+website = "https://github.com/JoseConseco/tiling_texture_ai"
+tags = ["Material", "Paint"]
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 Bartosz Styperek"]
+
+[permissions]
+network = "Local ComfyUI server, download ComfyUI and models, updates"
+files = "Save textures, install ComfyUI into the chosen folder"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  ".ruff_cache/",
+  "/.git/",
+  "/probes/",
+  "/release.sh",
+  "/.github/",
+  "*.zip",
+  ".gitignore",
+]
