@@ -16,7 +16,7 @@ from it), or choose *Decal (transparent)* to get a single artwork as a PNG with 
 white or flat-colour image into Bezier hair curves and exports curves as SVG.
 
 ## Install
-1. Download `turbotiler-<version>.zip` from the latest release (GitHub > Releases).
+1. Download `turbo_tiler-<version>.zip` from the latest release (GitHub > Releases).
 2. Blender > Preferences > Get Extensions > arrow menu > *Install from Disk*, pick the zip.
 3. Allow online access (Preferences > System > Network).
 4. In the add-on preferences set **ComfyUI folder**: your existing ComfyUI, or an empty / new folder. *Install missing* downloads what is

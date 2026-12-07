@@ -3,7 +3,7 @@ import importlib
 
 import addon_utils
 
-PKG = "bl_ext.user_default.turbotiler"
+PKG = "bl_ext.user_default.turbo_tiler"
 addon_utils.enable(PKG, default_set=True, persistent=False)      # default_set: the preferences exist; nothing is saved
 core = importlib.import_module(PKG + ".core")
 tracing = importlib.import_module(PKG + ".tracing")

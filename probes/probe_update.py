@@ -17,7 +17,7 @@ with zipfile.ZipFile(T + "/rel.zip", "w") as z:                # the "new releas
         for f in files:
             p = os.path.join(root, f); data = open(p, "rb").read()
             if f == "blender_manifest.toml": data = data.replace(b'version = "0.2.0"', b'version = "9.9.9"')
-            z.writestr("JoseConseco-turbotiler-abc123/" + os.path.relpath(p, src), data)
+            z.writestr("JoseConseco-TurboTiler-abc123/" + os.path.relpath(p, src), data)
 sys.path.insert(0, T); cu = importlib.import_module("ttai_copy.update_addon")
 cu.install_zip("file://" + T + "/rel.zip")
 c = T + "/ttai_copy"
