@@ -50,6 +50,6 @@ fi
 git diff --quiet || git commit -q -am "Release $ver"     # nothing to commit when the manifest already had this version
 trap 'rm -rf "$out"' EXIT                           # the version is committed now: keep it
 git tag "$ver"
-git push -q origin "$branch" "$ver"
+git push -q origin "$branch" "$ver" || { git tag -d "$ver" >/dev/null; die "git push failed (the tag was removed again; fix the remote / login and run this again)"; }
 gh release create "$ver" "$zip" --title "$ver" --generate-notes
 echo "released $ver"
