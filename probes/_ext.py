@@ -8,4 +8,3 @@ addon_utils.enable(PKG, default_set=True, persistent=False)      # default_set: 
 core = importlib.import_module(PKG + ".core")
 tracing = importlib.import_module(PKG + ".tracing")
 installer = importlib.import_module(PKG + ".installer")
-update_addon = importlib.import_module(PKG + ".update_addon")

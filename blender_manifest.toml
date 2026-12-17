@@ -12,7 +12,7 @@ license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 Bartosz Styperek"]
 
 [permissions]
-network = "Local ComfyUI server, download ComfyUI and models, updates"
+network = "Local ComfyUI server, download ComfyUI and models"
 files = "Save textures, install ComfyUI into the chosen folder"
 
 [build]

@@ -41,26 +41,12 @@ class TTAI_Preferences(AddonPreferences):
     unet: StringProperty(name="Diffusion model", default="krea2_turbo_int8_convrot.safetensors")
     clip: StringProperty(name="Text encoder", default="qwen3vl_4b_int8_convrot.safetensors")
     vae: StringProperty(name="VAE", default="qwen_image_vae.safetensors")
-    update_text: StringProperty(default="", options={'SKIP_SAVE'})
-    update_exist: BoolProperty(default=False, options={'SKIP_SAVE'})
 
     def draw(self, context):
         col = self.layout.column()
         for p in ("comfy_dir", "python", "port", "server_args", "unet", "clip", "vae"):
             col.prop(self, p)
         draw_setup(col)
-        box = self.layout.box()
-        row = box.row(align=True)
-        row.operator("tiling_ai.check_for_update", icon='FILE_REFRESH')
-        if self.update_exist:
-            row.operator("tiling_ai.update_addon", text="Install Latest Version", icon='IMPORT').reinstall = False
-        else:
-            row.operator("tiling_ai.update_addon", text="Reinstall").reinstall = True
-        row.operator("tiling_ai.update_addon", text="Development Version").daily_build = True
-        row.operator("tiling_ai.rollback_addon", text="Previous Version")
-        for line in self.update_text.split("\n"):
-            if line.strip():
-                box.label(text=line[:120])
 
 
 class _Defaults:
