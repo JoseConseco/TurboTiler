@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "turbo_tiler"
-version = "0.3.0"
+version = "0.3.1"
 name = "TurboTiler"
 tagline = "Tiling textures, decals and traced curves with a local ComfyUI"
 maintainer = "Slop Forge (made by AI)"
