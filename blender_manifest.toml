@@ -3,13 +3,13 @@ id = "turbo_tiler"
 version = "0.3.0"
 name = "TurboTiler"
 tagline = "Tiling textures, decals and traced curves with a local ComfyUI"
-maintainer = "Bartosz Styperek <bartosz.styperek@gmail.com>"
+maintainer = "Slop Forge (made by AI)"
 type = "add-on"
 website = "https://github.com/JoseConseco/TurboTiler"
 tags = ["Material", "Paint"]
 blender_version_min = "4.2.0"
 license = ["SPDX:GPL-3.0-or-later"]
-copyright = ["2026 Bartosz Styperek"]
+copyright = ["2026 Slop Forge contributors"]
 
 [permissions]
 network = "Local ComfyUI server, download ComfyUI and models"

@@ -16,13 +16,13 @@ from it), or choose *Decal (transparent)* to get a single artwork as a PNG with 
 white or flat-colour image into Bezier hair curves and exports curves as SVG.
 
 ## Install
-TurboTiler is in the **Turbo Extensions** repository, so Blender installs it and shows its updates:
+TurboTiler is in the **Slop Forge** repository, so Blender installs it and shows its updates:
 1. Blender > Preferences > Get Extensions. If you see *Allow Online Access*, click it.
 2. Repositories menu (top right) > **+** > *Add Remote Repository*, paste
-   `https://joseconseco.github.io/turbo_extensions/index.json` and click *Create*.
+   `https://joseconseco.github.io/slop_forge/index.json` and click *Create*.
 3. Search for TurboTiler and click *Install*.
 
-Or drag the TurboTiler button from https://joseconseco.github.io/turbo_extensions/ into Blender, or download the zip from the
+Or drag the TurboTiler button from https://joseconseco.github.io/slop_forge/ into Blender, or download the zip from the
 latest GitHub release and use *Install from Disk* (no update checks then).
 
 After installing:
@@ -34,7 +34,7 @@ Tracing needs `potrace` (Linux: package `potrace`, macOS: `brew install potrace`
 add-on folder).
 
 ## Updates
-Blender checks the Turbo Extensions repository: updates show in Preferences > Get Extensions (click *Update*).
-Releases are made with `release.sh` of the turbo_extensions repository: `./release.sh ~/.config/blender/extensions/user_default/turbo_tiler <version>`.
+Blender checks the Slop Forge repository: updates show in Preferences > Get Extensions (click *Update*).
+Releases are made with `release.sh` of the slop_forge repository: `./release.sh ~/.config/blender/5.2/extensions/user_default/turbo_tiler <version>`.
 
 License: GPL-3.0-or-later. potrace is GPL-2.0-or-later (https://potrace.sourceforge.net).

@@ -1,6 +1,6 @@
 # ruff: noqa: F821
 #  TurboTiler - tiling textures, transparent decals and traced curves with a local ComfyUI (Krea 2 Turbo)
-#  (c) 2026 Bartosz Styperek
+#  (c) 2026 Slop Forge contributors (made with AI)
 #
 # ##### BEGIN GPL LICENSE BLOCK #####
 #  This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public
