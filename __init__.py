@@ -11,10 +11,10 @@
 if "bpy" in locals():
     import importlib
 
-    for _mod in (installer, tracing, core):
+    for _mod in (installer, tracing, core, pbr):
         importlib.reload(_mod)
 else:
-    from . import core, installer, tracing  # noqa: F401
+    from . import core, installer, pbr, tracing  # noqa: F401
 
 import bpy  # noqa: E402, F401 - its presence in locals() marks a reload
 

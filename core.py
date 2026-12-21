@@ -24,8 +24,9 @@ from . import installer, tracing
 SERVER_LOG = os.path.join(tempfile.gettempdir(), "tiling_ai_comfy.log")
 DEFAULT_COMFY_DIR = os.path.join(os.path.expanduser("~"), "ComfyUI")
 _SERVER_PROC = None
-_SETUP = {"state": None, "thread": None}                 # running install (installer.run_install state dict)
+_SETUP = {"state": None, "thread": None, "kind": ""}                 # running install (installer.run_install state dict)
 _STATUS_CACHE = {"t": 0.0, "key": None, "val": None}
+_PBR_CACHE = {"t": 0.0, "key": None, "val": None}
 _RUN = {"state": None, "status": ""}                     # the running generate (state dict of its worker) and the status line
 
 # ---------------------------------------------------------------- preferences
@@ -93,28 +94,63 @@ def setup_status(force=False):
     return c["val"]
 
 
+def pbr_status(force=False):
+    """dict from installer.check_pbr, cached for 2 s"""
+    key = (comfy_dir(), python_override())
+    c = _PBR_CACHE
+    if force or c["key"] != key or time.time() - c["t"] > 2.0:
+        c.update(t=time.time(), key=key, val=installer.check_pbr(*key))
+    return c["val"]
+
+
+def install_running(kind=None):
+    run = _SETUP["state"]
+    return run is not None and not run["done"] and kind in (None, _SETUP["kind"])
+
+
+def _draw_install_state(col, kind):
+    """progress or the last message of an install of this kind. True while it runs."""
+    run = _SETUP["state"] if _SETUP["kind"] == kind else None
+    if install_running(kind):
+        col.separator()
+        col.progress(factor=min(max(run["frac"], 0.0), 1.0), type='BAR', text=run["msg"][:70])
+        col.operator("tiling_ai.setup_cancel", icon='CANCEL')
+        return True
+    if run is not None and run["error"]:
+        for line in run["error"].splitlines()[:6]:
+            col.label(text=line[:90], icon='ERROR')
+    elif run is not None and run["msg"]:
+        col.label(text=run["msg"][:90], icon='INFO')
+    return False
+
+
+def draw_pbr_setup(layout):
+    st = pbr_status()
+    col = layout.box().column(align=True)
+    if not (st["comfy"] and st["venv"]):
+        col.label(text="Set up ComfyUI first (TurboTiler panel)", icon='ERROR')
+        return
+    if not st["nodes"]:
+        col.label(text="Update ComfyUI: 0.46 or newer is needed", icon='ERROR')
+    missing = [b for f, b in installer.PBR_FILES.items() if not st[f]]
+    if missing:
+        col.label(text=f"Models: {len(missing)} of {len(installer.PBR_FILES)} files missing ({sum(missing) / 1e9:.1f} GB)", icon='X')
+    if not _draw_install_state(col, "PBR") and missing:
+        row = col.row(align=True); row.enabled = not install_running()
+        row.operator("tiling_ai.setup_install_pbr", icon='IMPORT')
+
+
 def draw_setup(layout):
     """setup checklist + install button (used in the preferences and at the top of the panel when something is missing)"""
     st = setup_status()
     names = model_names()
-    run = _SETUP["state"]
-    running = run is not None and not run["done"]
     box = layout.box()
     col = box.column(align=True)
     labels = (("comfy", "ComfyUI"), ("venv", "Python environment"), ("node", "Seamless tile nodes"), ("unet", "Model: " + names["unet"]),
               ("clip", "Model: " + names["clip"]), ("vae", "Model: " + names["vae"]))
     for k, t in labels:
         col.label(text=t, icon='CHECKMARK' if st[k] else 'X')
-    if running:
-        col.separator()
-        col.progress(factor=min(max(run["frac"], 0.0), 1.0), type='BAR', text=run["msg"][:70])
-        col.operator("tiling_ai.setup_cancel", icon='CANCEL')
-    else:
-        if run is not None and run["error"]:
-            for line in run["error"].splitlines()[:6]:
-                col.label(text=line[:90], icon='ERROR')
-        elif run is not None and run["msg"]:
-            col.label(text=run["msg"][:90], icon='INFO')
+    if not _draw_install_state(col, "MAIN"):
         row = col.row(align=True)
         if not installer.is_ready(st):
             row.operator("tiling_ai.setup_install", icon='IMPORT')
@@ -445,6 +481,17 @@ class TTAI_Settings(PropertyGroup):
     out_dir: StringProperty(name="Output folder", subtype='DIR_PATH', default="//", description="Where the JPGs are saved")
     out_name: StringProperty(name="Name", default="texture", description="Base file name, suffix _01, _02 is added")
     assign: BoolProperty(name="Assign to active material", default=False, description="Put the first result into the image node of the active material that uses the reference (needs a reference)")
+    # --- PBR maps
+    pbr_image: PointerProperty(name="Texture", type=bpy.types.Image, description="Flat texture to make the maps from (the last generated texture is put here)")
+    pbr_size: EnumProperty(name="Map size", items=[('IMAGE', "Same as image", "Up to 2048"), ('1024', "1024", ""), ('1536', "1536", ""), ('2048', "2048", "Slow, needs the most memory")],
+                           default='IMAGE', description="Longer side of the maps")
+    pbr_color: EnumProperty(name="Color", items=[('BASECOLOR', "Basecolor map", "Shading and shadows removed. For textures with real relief"),
+                                                 ('ORIGINAL', "Original image", "The texture as it is. For flat prints")], default='BASECOLOR')
+    pbr_maps: EnumProperty(name="Maps", options={'ENUM_FLAG'}, description="Maps to make (Shift+click for several)", items=[
+        ('basecolor', "Color", "Basecolor without shading"), ('roughness', "Rough", "Roughness"), ('normal', "Normal", "Normal map (OpenGL)"),
+        ('height', "Height", "16-bit height map"), ('ao', "AO", "Ambient occlusion")], default={'basecolor', 'roughness', 'normal', 'height', 'ao'})
+    pbr_assign: BoolProperty(name="Assign to active object", default=True, description="Put the material into the active material slot of the active object")
+    pbr_auto: BoolProperty(name="After every Generate", default=False, description="Make a PBR material from each generated tiling texture")
     # --- trace to curves
     trace_image: PointerProperty(name="Image", type=bpy.types.Image, description="Black and white image (or a decal with alpha) to trace into curves")
     trace_mode: EnumProperty(name="Ink", items=[('DARK', "Dark pixels", "Black shapes on a light background"), ('LIGHT', "Light pixels", "White shapes on a dark background"),
@@ -591,7 +638,7 @@ class TTAI_OT_generate(Operator):
             text = STYLE_WORDING[s.style] + s.prompt.strip() + (" Seamless tileable pattern." if "eamless" not in s.prompt else "")
         jobs = [{"decal": self.decal, "prompt": text, "ref": ref_name, "seed": s.seed + i, "denoise": s.denoise, "size": size} for i in range(s.variants)]
         self.state = {"msg": "Starting...", "cancel": False, "done": False, "error": None, "result": None, "pending": False, "accepted": True}
-        self.saved = []
+        self.saved = []; self.new_images = []
         self.out_dir, self.out_name, self.assign = out_dir, name, s.assign
         self.ref_image_name = s.reference.name if s.reference is not None else None
         _RUN["state"] = self.state; _RUN["status"] = "Starting..."
@@ -627,6 +674,9 @@ class TTAI_OT_generate(Operator):
             new = bpy.data.images.load(path, check_existing=True); new.reload()
             self.saved.append(path); self.state["accepted"] = True
             self.report({'INFO'}, f"{os.path.basename(path)} ({note})")
+            self.new_images.append(new.name)
+            if not self.decal:
+                context.scene.tiling_ai.pbr_image = new
             if self.assign and len(self.saved) == 1:
                 self._assign(context, new)
         finally:
@@ -665,6 +715,8 @@ class TTAI_OT_generate(Operator):
                     _RUN["status"] = "Error: " + st["error"]; self.report({'ERROR'}, st["error"])
                     return {'CANCELLED'}
                 _RUN["status"] = "Cancelled" if st["cancel"] else f"Done: {len(self.saved)} file(s) in {self.out_dir}"
+                if context.scene.tiling_ai.pbr_auto and self.new_images and not self.decal and not st["cancel"]:
+                    bpy.ops.tiling_ai.pbr('EXEC_DEFAULT', images=json.dumps(self.new_images))
                 return {'FINISHED'}
         except Exception as e:  # noqa: BLE001  (never leave the run half alive: the worker would wait for ever)
             st["cancel"] = True
@@ -765,26 +817,19 @@ class TTAI_OT_setup_check(Operator):
         return {'FINISHED'}
 
 
-def _install_running():
-    return _SETUP["state"] is not None and not _SETUP["state"]["done"]
-
-
-class TTAI_OT_setup_install(Operator):
-    bl_idname = "tiling_ai.setup_install"
-    bl_label = "Install missing"
-    bl_description = ("Download and install what is missing in the ComfyUI folder (ComfyUI, Python, PyTorch, seamless tile nodes, Krea 2 Turbo "
-                      "models). Nothing is installed system-wide. Resumes after an interruption")
+class _InstallBase:
+    """confirm dialog + background thread of an install. Subclasses: kind, _steps(d) -> plan, _target(d, state) -> (function, args)"""
     bl_options = {'INTERNAL'}
 
     def _problem(self):
-        if _install_running():
+        if install_running():
             return "An install is already running"
         if not bpy.app.online_access:
             return "Online access is off: allow it in Preferences > System > Network"
         d = comfy_dir()
         if not d:
             return "Set the ComfyUI folder in the add-on preferences first (an absolute path)"
-        steps = installer.plan(d, model_names(), python_override(), network=False)
+        steps = self._steps(d)
         if not steps:
             return "Nothing to install"
         if any(k == "venv" for k, _, _ in steps) and installer.platform_problem():
@@ -816,8 +861,8 @@ class TTAI_OT_setup_install(Operator):
         if prob:
             self.report({'ERROR'} if prob != "Nothing to install" else {'INFO'}, prob); return {'CANCELLED'}
         state = {"msg": "Starting...", "frac": 0.0, "cancel": False, "error": None, "done": False}
-        _SETUP["state"] = state
-        _SETUP["thread"] = threading.Thread(target=installer.run_install, args=(comfy_dir(), model_names(), state, python_override()), daemon=True)
+        func, args = self._target(comfy_dir(), state)
+        _SETUP.update(state=state, kind=self.kind, thread=threading.Thread(target=func, args=args, daemon=True))
         _SETUP["thread"].start()
 
         def tick():
@@ -826,11 +871,38 @@ class TTAI_OT_setup_install(Operator):
                 for a in w.screen.areas:
                     a.tag_redraw()
             if state["done"]:
-                setup_status(force=True)
+                setup_status(force=True); pbr_status(force=True)
                 return None
             return 0.5
         bpy.app.timers.register(tick, first_interval=0.5, persistent=True)
         return {'FINISHED'}
+
+
+class TTAI_OT_setup_install(_InstallBase, Operator):
+    bl_idname = "tiling_ai.setup_install"
+    bl_label = "Install missing"
+    bl_description = ("Download and install what is missing in the ComfyUI folder (ComfyUI, Python, PyTorch, seamless tile nodes, Krea 2 Turbo "
+                      "models). Nothing is installed system-wide. Resumes after an interruption")
+    kind = "MAIN"
+
+    def _steps(self, d):
+        return installer.plan(d, model_names(), python_override(), network=False)
+
+    def _target(self, d, state):
+        return installer.run_install, (d, model_names(), state, python_override())
+
+
+class TTAI_OT_setup_install_pbr(_InstallBase, Operator):
+    bl_idname = "tiling_ai.setup_install_pbr"
+    bl_label = "Download PBR models"
+    bl_description = "Download the Comfy Tatami models for the PBR maps into the ComfyUI folder (30 GB). Resumes after an interruption"
+    kind = "PBR"
+
+    def _steps(self, d):
+        return installer.plan_pbr(d)
+
+    def _target(self, d, state):
+        return installer.run_install_pbr, (d, state)
 
 
 class TTAI_OT_setup_cancel(Operator):
@@ -874,14 +946,14 @@ def _image_picker(layout, data, prop):
 class TTAI_PT_main(Panel):
     bl_label = "TurboTiler"
     bl_idname = "TTAI_PT_main"
+    bl_order = 0
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "TurboTiler"
 
     def draw(self, context):
         s = context.scene.tiling_ai
-        run = _SETUP["state"]
-        if not installer.is_ready(setup_status()) or (run is not None and not run["done"]):
+        if not installer.is_ready(setup_status()) or install_running("MAIN"):
             draw_setup(self.layout)
         col = self.layout.column(align=True)
         _image_picker(col, s, "reference")
@@ -912,6 +984,7 @@ class TTAI_PT_main(Panel):
 class TTAI_PT_trace(Panel):
     bl_label = "Trace to Curves"
     bl_idname = "TTAI_PT_trace"
+    bl_order = 2
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "TurboTiler"

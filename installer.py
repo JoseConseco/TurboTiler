@@ -42,6 +42,23 @@ MODEL_BASE = "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/"      # <fol
 MODEL_KINDS = {"unet": ("diffusion_models", "unet"), "clip": ("text_encoders", "clip"), "vae": ("vae",)}
 KNOWN_SIZES = {"krea2_turbo_int8_convrot.safetensors": 13492686496, "qwen3vl_4b_int8_convrot.safetensors": 4858559240,
                "qwen_image_vae.safetensors": 253806246}  # so the confirm dialog needs no network
+# optional: PBR maps (Comfy Tatami), <models subfolder>/<file> -> bytes, same paths on Hugging Face
+PBR_BASE = "https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/"
+PBR_FILES = {
+    "diffusion_models/qwen_image_edit_2509_int8_convrot.safetensors": 20499083752,
+    "loras/comfy_tatami_ao.safetensors": 1703764632,
+    "loras/comfy_tatami_basecolor.safetensors": 1703764632,
+    "loras/comfy_tatami_height.safetensors": 1703764632,
+    "loras/comfy_tatami_normal.safetensors": 1703764632,
+    "loras/comfy_tatami_roughness.safetensors": 1703764632,
+    "embeddings/marigold_v2_albedo_conditioning.safetensors": 2573432,
+    "embeddings/marigold_v2_depth_conditioning.safetensors": 2422904,
+    "embeddings/marigold_v2_normals_conditioning.safetensors": 2537592,
+    "vae/marigold_v2_albedo_vae.safetensors": 253806278,
+    "vae/marigold_v2_depth_log_stage2_vae.safetensors": 253806278,
+    "vae/marigold_v2_normals_vae.safetensors": 253806278,
+}
+PBR_NODE_FILE = os.path.join("comfy_extras", "nodes_marigold.py")          # core node a ComfyUI that is too old does not have
 # ComfyUI needs cu130 or newer on NVIDIA (its README); None = default PyPI wheels
 TORCH_INDEX = {"cuda": "https://download.pytorch.org/whl/cu130", "rocm": "https://download.pytorch.org/whl/rocm7.2",
                "cpu": "https://download.pytorch.org/whl/cpu", "mac": None}
@@ -128,6 +145,25 @@ def check(d, names, python=""):
     for k, f in names.items():
         r[k] = bool(f) and find_model(d, k, f) is not None
     return r
+
+
+def check_pbr(d, python=""):
+    """-> {"comfy", "venv", "nodes", and one per file of PBR_FILES: bool}"""
+    r = {"comfy": bool(d) and os.path.isfile(os.path.join(d, "main.py")), "venv": bool(d) and venv_ok(d, python),
+         "nodes": bool(d) and os.path.isfile(os.path.join(d, PBR_NODE_FILE))}
+    r.update({f: bool(d) and os.path.isfile(os.path.join(d, "models", *f.split("/"))) for f in PBR_FILES})
+    return r
+
+
+def has_native_tiling(d):
+    """ComfyUI 0.49+ has its own SeamlessTiling nodes"""
+    return os.path.isfile(os.path.join(d, "comfy_extras", "nodes_seamless.py"))
+
+
+def plan_pbr(d):
+    """the missing model files, in the format of plan()"""
+    st = check_pbr(d)
+    return [(f, "Download model " + f.split("/")[1], b) for f, b in PBR_FILES.items() if not st[f]]
 
 
 def is_ready(status):
@@ -580,15 +616,30 @@ def install_node(d, log, cancel):
     os.replace(stage, dest)
 
 
-def run_install(d, names, state, python=""):
-    """worker: state = dict(msg, frac, cancel, error, done). Order: comfy -> venv -> node -> models."""
+def _download_model(url, dest, desc, size, frac, state, log, cancel):
+    """one model file with its progress in state["msg"]"""
+    rsize, sha = remote_info(url)
+    t0 = time.time()
+    start = [None]
+
+    def prog(done, tot):
+        if start[0] is None:
+            start[0] = done                                   # resumed bytes do not count as speed
+        frac(done / tot if tot else 0)
+        speed = (done - start[0]) / max(time.time() - t0, 1e-3)
+        state["msg"] = f"{desc}: {done / 1e9:.2f} / {tot / 1e9:.2f} GB ({speed / 1e6:.0f} MB/s)"
+    download(url, dest, prog, cancel, expected=rsize or size, sha256=sha, log=log)
+
+
+def _run_steps(steps, state, do, done_msg):
+    """worker: state = dict(msg, frac, cancel, error, done). do(key, desc, size, frac, log, cancel) runs one step of a plan."""
     def log(m):
         state["msg"] = m
 
     def cancel():
         return state["cancel"]
     try:
-        steps = plan(d, names, python)
+        steps = steps()
         total = sum(max(b, 1) for _, _, b in steps) or 1
         base = 0.0
         for key, desc, size in steps:
@@ -597,34 +648,37 @@ def run_install(d, names, state, python=""):
 
             def frac(f, base=base, share=share):
                 state["frac"] = base + share * f
-            if key == "comfy":
-                install_comfy(d, log, cancel)
-            elif key == "venv":
-                install_venv(d, log, cancel, progress=frac)
-            elif key == "node":
-                install_node(d, log, cancel)
-            else:
-                url = model_url(key, names[key])
-                rsize, sha = remote_info(url)
-                t0 = time.time()
-                start = [None]
-
-                def prog(done, tot, desc=desc, t0=t0, start=start, frac=frac):
-                    if start[0] is None:
-                        start[0] = done                       # resumed bytes do not count as speed
-                    frac(done / tot if tot else 0)
-                    speed = (done - start[0]) / max(time.time() - t0, 1e-3)
-                    state["msg"] = f"{desc}: {done / 1e9:.2f} / {tot / 1e9:.2f} GB ({speed / 1e6:.0f} MB/s)"
-                download(url, model_path(d, key, names[key]), prog, cancel, expected=rsize or size, sha256=sha, log=log)
+            do(key, desc, size, frac, log, cancel)
             base += share
             state["frac"] = base
-        state["msg"] = "Setup complete"
+        state["msg"] = done_msg
     except Cancelled:
-        state["msg"] = "Cancelled (Install missing resumes it)"
+        state["msg"] = "Cancelled (starting it again resumes it)"
     except Exception as e:  # noqa: BLE001
         state["error"] = str(e) or type(e).__name__
     finally:
         state["done"] = True
+
+
+def run_install(d, names, state, python=""):
+    """worker. Order: comfy -> venv -> node -> models."""
+    def do(key, desc, size, frac, log, cancel):
+        if key == "comfy":
+            install_comfy(d, log, cancel)
+        elif key == "venv":
+            install_venv(d, log, cancel, progress=frac)
+        elif key == "node":
+            install_node(d, log, cancel)
+        else:
+            _download_model(model_url(key, names[key]), model_path(d, key, names[key]), desc, size, frac, state, log, cancel)
+    _run_steps(lambda: plan(d, names, python), state, do, "Setup complete")
+
+
+def run_install_pbr(d, state):
+    """worker: the model files of the PBR maps"""
+    def do(key, desc, size, frac, log, cancel):
+        _download_model(PBR_BASE + key, os.path.join(d, "models", *key.split("/")), desc, size, frac, state, log, cancel)
+    _run_steps(lambda: plan_pbr(d), state, do, "PBR models installed")
 
 
 if __name__ == "__main__":                                            # python installer.py <comfy folder>  -> prints the status
